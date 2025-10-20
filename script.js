@@ -6,7 +6,7 @@ const addBtn = document.getElementById('addBtn');
 const todoList = document.getElementById('todoList');
 const filterBtns = document.querySelectorAll('.filter-btn');
 
-// Load todos from storage
+// Load todos from local storage
 function loadTodos() {
     const stored = localStorage.getItem('todos');
     if (stored) {
@@ -14,7 +14,7 @@ function loadTodos() {
     }
 }
 
-// Save todos to storage
+// Save todos to local storage
 function saveTodos() {
     localStorage.setItem('todos', JSON.stringify(todos));
 }
@@ -53,7 +53,7 @@ function deleteTodo(id) {
     renderTodos();
 }
 
-// Filter todos
+// Filter todos (all, completed, pending)
 function getFilteredTodos() {
     if (currentFilter === 'completed') {
         return todos.filter(t => t.completed);
@@ -63,7 +63,7 @@ function getFilteredTodos() {
     return todos;
 }
 
-// Render todos
+// ✅ UPDATED renderTodos() — includes Edit button and input
 function renderTodos() {
     const filteredTodos = getFilteredTodos();
     
@@ -73,17 +73,56 @@ function renderTodos() {
     }
 
     todoList.innerHTML = filteredTodos.map(todo => `
-        <li class="todo-item ${todo.completed ? 'completed' : ''}">
+        <li class="todo-item ${todo.completed ? 'completed' : ''}" data-id="${todo.id}">
             <input type="checkbox" class="todo-checkbox" 
                    ${todo.completed ? 'checked' : ''} 
                    onchange="toggleTodo(${todo.id})">
+
             <span class="todo-text">${todo.text}</span>
+            <input type="text" class="edit-input" value="${todo.text}" style="display:none;">
+
+            <button class="edit-btn" onclick="editTodo(${todo.id})">Edit</button>
             <button class="delete-btn" onclick="deleteTodo(${todo.id})">Delete</button>
         </li>
     `).join('');
 }
 
-// Event listeners
+// ✅ NEW: Edit todo function
+function editTodo(id) {
+    const todoItem = document.querySelector(`[data-id="${id}"]`);
+    const editInput = todoItem.querySelector('.edit-input');
+    const textSpan = todoItem.querySelector('.todo-text');
+
+    if (todoItem.classList.contains('editing')) {
+        // Save changes
+        const newText = editInput.value.trim();
+        if (newText === '') return;
+
+        const todo = todos.find(t => t.id === id);
+        if (todo) {
+            todo.text = newText;
+            saveTodos();
+            renderTodos();
+        }
+    } else {
+        // Enter edit mode
+        todoItem.classList.add('editing');
+        textSpan.style.display = 'none';
+        editInput.style.display = 'inline-block';
+        editInput.focus();
+    }
+}
+
+// ✅ Allow saving edit using Enter key
+document.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter' && e.target.classList.contains('edit-input')) {
+        const todoItem = e.target.closest('.todo-item');
+        const id = parseInt(todoItem.dataset.id);
+        editTodo(id);
+    }
+});
+
+// Event listeners for adding and filtering todos
 addBtn.addEventListener('click', addTodo);
 todoInput.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') addTodo();
@@ -98,6 +137,6 @@ filterBtns.forEach(btn => {
     });
 });
 
-// Initialize
+// Initialize app
 loadTodos();
 renderTodos();
